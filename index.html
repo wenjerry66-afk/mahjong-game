@@ -1,0 +1,1347 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Mahjong Ways Hub</title>
+  <style>
+    :root {
+      --bg-dark: #06161d;
+      --panel: rgba(8, 25, 36, 0.92);
+      --panel-2: rgba(14, 41, 56, 0.94);
+      --border: rgba(245, 200, 76, 0.58);
+      --gold: #f5c84c;
+      --gold-soft: rgba(245, 200, 76, 0.18);
+      --text: #f4f8fa;
+      --muted: #a6bcc7;
+      --ok: #4ade80;
+      --bad: #f87171;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      color: var(--text);
+      background:
+        linear-gradient(rgba(4, 16, 23, 0.34), rgba(4, 16, 23, 0.60)),
+        url("assets/bg_slot.jpg") center / cover no-repeat fixed,
+        radial-gradient(circle at top, #175468, var(--bg-dark));
+      padding: 12px;
+    }
+
+    .wrap {
+      width: min(1140px, 100%);
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .topbar, .nav-card, .panel {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      backdrop-filter: blur(8px);
+    }
+
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px;
+      padding: 10px 16px;
+    }
+
+    .brand { font-weight: 800; color: var(--gold); font-size: 16px; }
+    .pills { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+    .pill {
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      white-space: nowrap;
+    }
+    .pill.gold { background: var(--gold-soft); border-color: var(--border); color: var(--gold); }
+
+    .nav-card { padding: 9px; display: flex; gap: 8px; flex-wrap: wrap; }
+
+    button {
+      cursor: pointer;
+      border: 1px solid rgba(245, 200, 76, 0.35);
+      background: linear-gradient(180deg, #1b4f68, #0d2b3b);
+      color: var(--text);
+      padding: 8px 14px;
+      border-radius: 12px;
+      font-weight: 700;
+      font-size: 12.5px;
+      white-space: nowrap;
+      box-shadow: 0 3px 0 rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.16);
+      transition: transform 0.08s ease, filter 0.15s ease, border-color 0.15s ease;
+    }
+    button:hover:not(:disabled) { filter: brightness(1.12); border-color: var(--gold); }
+    button:active:not(:disabled) { transform: translateY(2px); box-shadow: 0 1px 0 rgba(0, 0, 0, 0.45); }
+    button:disabled { opacity: 0.42; cursor: not-allowed; box-shadow: none; }
+
+    .nav-btn.active {
+      background: linear-gradient(180deg, rgba(245, 200, 76, 0.32), rgba(160, 112, 20, 0.25));
+      border-color: var(--gold);
+      color: var(--gold);
+    }
+
+    .btn-gold {
+      background: linear-gradient(180deg, #ffe799, #d4961a 62%, #9a6507);
+      color: #1b1202;
+      border-color: #fff0b8;
+      font-weight: 900;
+      text-shadow: 0 1px 0 rgba(255, 255, 255, 0.35);
+    }
+
+    .panel { padding: 18px; }
+    .view { display: none; }
+    .view.active { display: block; }
+
+    .hub-grid { display: grid; grid-template-columns: 220px 1fr; gap: 18px; margin-top: 10px; }
+    .poster-box {
+      background: var(--panel-2);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-radius: 14px;
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .poster-frame {
+      width: 100%;
+      aspect-ratio: 3 / 4;
+      border-radius: 10px;
+      overflow: hidden;
+      border: 1px solid var(--border);
+      background: #0d2621;
+    }
+    .poster-frame img { width: 100%; height: 100%; object-fit: cover; display: block; }
+
+    .stats-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: 12px; }
+    .stat {
+      background: rgba(6, 20, 29, 0.75);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 12px;
+      padding: 11px;
+    }
+    .stat small { display: block; color: var(--muted); font-size: 11px; }
+    .stat strong { font-size: 17px; color: var(--gold); }
+
+    /* BINGKAI UTAMA */
+    .frame-stage {
+      position: relative;
+      width: min(470px, 100%);
+      aspect-ratio: 3 / 4.24;
+      margin: 2px auto;
+      border-radius: 18px;
+      overflow: hidden;
+      contain: strict;
+      box-shadow: 0 24px 64px rgba(0, 0, 0, 0.85);
+    }
+
+    .frame-stage.free-mode {
+      box-shadow: 0 0 0 2px rgba(245, 200, 76, 0.8), 0 24px 68px rgba(217, 70, 239, 0.35);
+    }
+
+    .frame-bg {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: fill;
+      pointer-events: none;
+      user-select: none;
+    }
+
+    .exit-float {
+      position: absolute;
+      top: 2.2%;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 8;
+      padding: 3px 14px;
+      border-radius: 999px;
+      font-size: 11px;
+      background: rgba(25, 10, 12, 0.88);
+      border-color: var(--gold);
+    }
+
+    .inner-stack {
+      position: absolute;
+      top: 15.6%;
+      left: 11.2%;
+      width: 77.6%;
+      height: 78.6%;
+      display: grid;
+      grid-template-rows: 34px minmax(0, 1fr) 34px 54px 64px;
+      gap: 7px;
+      z-index: 5;
+      overflow: hidden;
+    }
+
+    .mult-bar { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; height: 100%; }
+    .mult-slot {
+      border-radius: 999px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 900;
+      font-size: 12.5px;
+      color: #ffe8b0;
+      background: rgba(4, 24, 18, 0.65);
+      border: 1px solid rgba(245, 200, 76, 0.45);
+      transition: transform 0.16s ease, box-shadow 0.16s ease;
+    }
+    .mult-slot.active {
+      color: #211402;
+      background: linear-gradient(180deg, #fff0ad, #d99b1e);
+      border-color: #fff8d6;
+      transform: scale(1.04);
+      box-shadow: 0 0 12px rgba(255, 224, 115, 0.9);
+    }
+
+    /* GRID 5x4 DENGAN STRIP GANDA (translate3d) */
+    .reels-grid {
+      position: relative;
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 4px;
+      height: 100%;
+      min-height: 0;
+      overflow: hidden;
+      padding: 2px;
+      border-radius: 10px;
+      background: rgba(4, 20, 15, 0.45);
+    }
+
+    .reel-col {
+      position: relative;
+      height: 100%;
+      min-height: 0;
+      overflow: hidden;
+      border-radius: 8px;
+    }
+    .reel-col.suspense {
+      box-shadow: inset 0 0 0 2px #f5c84c, 0 0 18px rgba(245, 200, 76, 0.95);
+    }
+
+    .reel-strip {
+      position: absolute;
+      left: 0;
+      top: 0;
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      will-change: transform;
+      transform: translate3d(0, 0, 0);
+      backface-visibility: hidden;
+      -webkit-backface-visibility: hidden;
+    }
+
+    .tile {
+      width: 100%;
+      border-radius: 7px;
+      background: transparent;
+      border: 1px solid rgba(245, 200, 76, 0.28);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      user-select: none;
+      padding: 0;
+      flex-shrink: 0;
+    }
+    .tile img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      object-position: center;
+      transform: scale(1.24);
+      display: block;
+      border-radius: 6px;
+      filter: none !important;
+      transition: none !important;
+      backface-visibility: hidden;
+    }
+
+    @keyframes tileDropIn {
+      0% { transform: translate3d(0, -110%, 0); opacity: 0.35; }
+      74% { transform: translate3d(0, 5%, 0); opacity: 1; }
+      100% { transform: translate3d(0, 0, 0); opacity: 1; }
+    }
+    @keyframes tilePopBreak {
+      0% { transform: scale(1); filter: brightness(1.45); }
+      45% { transform: scale(1.13); filter: brightness(2.1); box-shadow: 0 0 18px rgba(255, 232, 128, 1); }
+      100% { transform: scale(0.15); opacity: 0; }
+    }
+
+    .tile.dropping { animation: tileDropIn var(--drop-ms, 320ms) cubic-bezier(0.22, 0.96, 0.36, 1) both; }
+    .tile.breaking { animation: tilePopBreak 320ms ease-in forwards; }
+
+    .tile.win {
+      border-color: #fff2a1;
+      box-shadow: inset 0 0 0 2px #fff2a1, 0 0 14px rgba(255, 226, 110, 0.95);
+      z-index: 2;
+    }
+    .tile.scatter {
+      border-color: #e879f9;
+      box-shadow: inset 0 0 0 2px #e879f9, 0 0 12px rgba(217, 70, 239, 0.9);
+    }
+
+    /* BANNER MENANG: HANYA MUNCUL SAAT WIN > 0 */
+    .win-banner {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 10px;
+      background: linear-gradient(90deg, rgba(86, 14, 20, 0.92), rgba(166, 28, 40, 0.96), rgba(86, 14, 20, 0.92));
+      border: 1px solid rgba(245, 200, 76, 0.78);
+      color: #fff4c2;
+      font-weight: 900;
+      font-size: 12.5px;
+      white-space: nowrap;
+      overflow: hidden;
+      padding: 0 8px;
+      opacity: 0;
+      transform: scale(0.94);
+      transition: opacity 0.18s ease, transform 0.18s ease;
+      pointer-events: none;
+    }
+    .win-banner.show { opacity: 1; transform: scale(1); }
+    .win-banner.tier-big { background: linear-gradient(90deg, #7c2d12, #d97706, #7c2d12); box-shadow: 0 0 14px rgba(251, 191, 36, 0.75); }
+    .win-banner.tier-mega { background: linear-gradient(90deg, #701a75, #db2777, #701a75); box-shadow: 0 0 16px rgba(244, 114, 182, 0.85); }
+    .win-banner.tier-super { background: linear-gradient(90deg, #991b1b, #f59e0b, #991b1b); box-shadow: 0 0 22px rgba(253, 224, 71, 0.98); }
+
+    .stage-overlay {
+      position: absolute;
+      inset: 0;
+      z-index: 9;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      background: rgba(3, 12, 16, 0.72);
+      backdrop-filter: blur(3px);
+      pointer-events: none;
+    }
+    .stage-overlay.open { display: flex; }
+    .overlay-card {
+      text-align: center;
+      padding: 18px 24px;
+      border-radius: 18px;
+      border: 2px solid var(--gold);
+      background: linear-gradient(180deg, rgba(46, 12, 18, 0.96), rgba(14, 24, 26, 0.96));
+      box-shadow: 0 0 36px rgba(245, 200, 76, 0.55);
+      animation: overlayPop 0.34s cubic-bezier(0.2, 1.25, 0.4, 1);
+    }
+    .overlay-card h2 { margin: 0; font-size: 24px; color: #ffe885; letter-spacing: 1px; }
+    .overlay-card p { margin: 6px 0 0; font-size: 16px; font-weight: 800; color: #fff; }
+    @keyframes overlayPop {
+      0% { transform: scale(0.5); opacity: 0; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+
+    .hud-row { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 7px; height: 100%; }
+    .hud-box {
+      border-radius: 10px;
+      background: rgba(9, 28, 22, 0.82);
+      border: 1px solid rgba(245, 200, 76, 0.55);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 4px 6px;
+      min-width: 0;
+    }
+    .hud-box small { font-size: 9.5px; color: var(--gold); font-weight: 700; }
+    .hud-box strong {
+      font-size: 12.5px;
+      color: #ffffff;
+      max-width: 100%;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .deck-row { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 6px; height: 100%; }
+    .side-btns { display: flex; justify-content: center; gap: 4px; flex-wrap: wrap; }
+    .btn-mini { padding: 5px 7px; border-radius: 9px; font-size: 10px; }
+    .btn-mini.danger { background: linear-gradient(180deg, #b91c1c, #7f1d1d); }
+    .btn-mini.spd-pill {
+      border-color: rgba(245, 200, 76, 0.72);
+      background: linear-gradient(180deg, rgba(245, 200, 76, 0.24), rgba(14, 41, 56, 0.92));
+      color: #ffe89c;
+    }
+    .spin-hit {
+      width: 62px;
+      height: 62px;
+      border-radius: 50%;
+      padding: 0;
+      font-size: 12px;
+      font-weight: 900;
+      background: radial-gradient(circle at 35% 30%, #fff0a8, #d4961a 70%, #875705);
+      color: #1f1402;
+      border: 2px solid #fff6c9;
+    }
+
+    .row { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
+    input, select {
+      background: #061620;
+      color: var(--text);
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      border-radius: 10px;
+      padding: 9px 12px;
+      font-size: 14px;
+      flex: 1;
+      min-width: 150px;
+    }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; margin-top: 10px; }
+    th, td { padding: 8px; border-bottom: 1px solid rgba(255, 255, 255, 0.1); text-align: left; }
+    th { color: var(--gold); }
+    .pos { color: var(--ok); font-weight: 700; }
+    .neg { color: var(--bad); font-weight: 700; }
+
+    .modal-bg {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.75);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 14px;
+      z-index: 60;
+    }
+    .modal-bg.open { display: flex; }
+    .modal-card {
+      width: min(430px, 100%);
+      background: #0a2330;
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 16px;
+    }
+
+    @media (max-width: 720px) { .hub-grid { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header class="topbar">
+      <div class="brand">Mahjong Ways Hub</div>
+      <div class="pills">
+        <span class="pill" id="topProfile">Profil: Pemain 1</span>
+        <span class="pill gold" id="topBalance">Saldo: 10,000</span>
+      </div>
+    </header>
+
+    <nav class="nav-card" id="hubNav">
+      <button class="nav-btn active" data-view="hub" onclick="switchView('hub')">Game</button>
+      <button class="nav-btn" data-view="topup" onclick="switchView('topup')">Top Up</button>
+      <button class="nav-btn" data-view="withdraw" onclick="switchView('withdraw')">Kurangi Saldo</button>
+      <button class="nav-btn" data-view="profile" onclick="switchView('profile')">Profil</button>
+      <button class="nav-btn" data-view="history" onclick="switchView('history')">Riwayat</button>
+      <button class="nav-btn" data-view="settings" onclick="switchView('settings')">Pengaturan</button>
+    </nav>
+
+    <section class="panel view active" id="view-hub">
+      <h2 style="margin:0; color:var(--gold);">Menu Game</h2>
+      <div class="hub-grid">
+        <div class="poster-box">
+          <div class="poster-frame">
+            <img src="assets/cover_mahjong.jpg" alt="Mahjong Ways" />
+          </div>
+          <button class="btn-gold" onclick="switchView('game')">Masuk Game</button>
+        </div>
+        <div>
+          <h3 style="margin:0 0 6px;">MAHJONG WAYS (5×4)</h3>
+          <p style="margin:0; color:var(--muted);">Mode Gacor Seimbang • Free Game 10x–15x terkunci • Strip ganda rAF tajam tanpa blur • Bayar per ubin + multiplier berantai.</p>
+          <div class="stats-3">
+            <div class="stat"><small>Total Betting</small><strong id="hubBet">0</strong></div>
+            <div class="stat"><small>Total Win</small><strong id="hubWin">0</strong></div>
+            <div class="stat"><small>Total Spin</small><strong id="hubSpin">0</strong></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="panel view" id="view-topup">
+      <h2 style="margin:0; color:var(--gold);">Top Up Bebas</h2>
+      <div class="row">
+        <button onclick="setVal('topupInput', 1000)">+1,000</button>
+        <button onclick="setVal('topupInput', 10000)">+10,000</button>
+        <button onclick="setVal('topupInput', 100000)">+100,000</button>
+        <button onclick="setVal('topupInput', 1000000)">+1,000,000</button>
+      </div>
+      <div class="row">
+        <input type="number" id="topupInput" min="1" placeholder="Masukkan nominal bebas..." />
+        <button class="btn-gold" onclick="doTopup()">Tambah</button>
+      </div>
+      <p id="topupMsg" class="pos"></p>
+    </section>
+
+    <section class="panel view" id="view-withdraw">
+      <h2 style="margin:0; color:var(--gold);">Kurangi Saldo</h2>
+      <div class="row">
+        <input type="number" id="wdInput" min="1" placeholder="Nominal pengurangan..." />
+        <button onclick="doWithdraw()">Kurangi</button>
+      </div>
+      <p id="wdMsg" class="neg"></p>
+    </section>
+
+    <section class="panel view" id="view-profile">
+      <h2 style="margin:0; color:var(--gold);">Profil</h2>
+      <div class="row">
+        <input type="text" id="profileInput" placeholder="Nama pemain..." />
+        <button class="btn-gold" onclick="saveProfile()">Simpan</button>
+      </div>
+      <p id="profileMsg" class="pos"></p>
+    </section>
+
+    <section class="panel view" id="view-history">
+      <h2 style="margin:0; color:var(--gold);">Riwayat &amp; Total Taruhan</h2>
+      <div class="stats-3">
+        <div class="stat"><small>Total Bet</small><strong id="histBet">0</strong></div>
+        <div class="stat"><small>Total Win</small><strong id="histWin">0</strong></div>
+        <div class="stat"><small>Net</small><strong id="histNet">0</strong></div>
+      </div>
+      <div class="row"><button onclick="clearHistory()">Hapus Riwayat</button></div>
+      <table>
+        <thead><tr><th>#</th><th>Waktu</th><th>Jenis</th><th>Bet</th><th>Win</th><th>Saldo</th></tr></thead>
+        <tbody id="historyBody"></tbody>
+      </table>
+    </section>
+
+    <section class="panel view" id="view-settings">
+      <h2 style="margin:0; color:var(--gold);">Pengaturan</h2>
+      <div class="row">
+        <label><input type="checkbox" id="sfxCheck" checked onchange="savePrefs()" /> Suara SFX</label>
+        <select id="speedSelect" onchange="saveSpeedSelect()">
+          <option value="normal">Kecepatan: Normal</option>
+          <option value="medium">Kecepatan: Sedang</option>
+          <option value="fast">Kecepatan: Cepat</option>
+        </select>
+      </div>
+      <div class="row"><button onclick="resetAll()">Reset Semua Data</button></div>
+    </section>
+
+    <section class="view" id="view-game">
+      <div class="frame-stage" id="frameStage">
+        <img class="frame-bg" src="assets/frame_mahjong.jpg" alt="Frame Mahjong" />
+        <button class="exit-float" id="exitBtn" onclick="exitToHub()">← Keluar</button>
+
+        <div class="stage-overlay" id="stageOverlay">
+          <div class="overlay-card">
+            <h2 id="overlayTitle">FREE GAME!</h2>
+            <p id="overlaySub">10 Putaran Gratis</p>
+          </div>
+        </div>
+
+        <div class="inner-stack">
+          <div class="mult-bar" id="multBar">
+            <div class="mult-slot active">x1</div>
+            <div class="mult-slot">x2</div>
+            <div class="mult-slot">x3</div>
+            <div class="mult-slot">x5</div>
+          </div>
+
+          <div class="reels-grid" id="reels"></div>
+
+          <div class="win-banner" id="totalWinBanner"></div>
+
+          <div class="hud-row">
+            <div class="hud-box"><small>SALDO</small><strong id="gBal">10,000</strong></div>
+            <div class="hud-box"><small>BET</small><strong id="gBet">100</strong></div>
+            <div class="hud-box"><small>MENANG</small><strong id="gWin">0</strong></div>
+          </div>
+
+          <div class="deck-row">
+            <div class="side-btns">
+              <button class="btn-mini" id="betMinusBtn" onclick="stepBet(-1)">-</button>
+              <button class="btn-mini" id="betModalBtn" onclick="openBetModal()">BET</button>
+              <button class="btn-mini" id="betPlusBtn" onclick="stepBet(1)">+</button>
+              <button class="btn-mini spd-pill" id="speedCycleBtn" onclick="cycleSpeed()" title="Ubah kecepatan putaran">SPD: NORMAL</button>
+            </div>
+            <button class="spin-hit" id="spinBtn" onclick="spinOnce()">SPIN</button>
+            <div class="side-btns">
+              <button class="btn-mini" id="autoBtn" onclick="openAutoModal()">AUTO</button>
+              <button class="btn-mini danger" id="stopAutoBtn" onclick="stopAuto()" disabled>STOP</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <div class="modal-bg" id="betModal" onclick="closeModalBg(event, 'betModal')">
+    <div class="modal-card">
+      <h3 style="margin:0 0 10px; color:var(--gold);">Pilih / Ketik Bet (10 – 1,000,000)</h3>
+      <div class="row">
+        <button onclick="setBetExact(10)">10</button>
+        <button onclick="setBetExact(100)">100</button>
+        <button onclick="setBetExact(1000)">1,000</button>
+        <button onclick="setBetExact(10000)">10,000</button>
+        <button onclick="setBetExact(100000)">100,000</button>
+        <button onclick="setBetExact(1000000)">1,000,000</button>
+      </div>
+      <div class="row">
+        <input type="number" id="customBetInput" min="10" max="1000000" placeholder="10 hingga 1000000" />
+        <button class="btn-gold" onclick="applyCustomBet()">Simpan</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-bg" id="autoModal" onclick="closeModalBg(event, 'autoModal')">
+    <div class="modal-card">
+      <h3 style="margin:0 0 10px; color:var(--gold);">Atur Auto-Bet</h3>
+      <div class="row">
+        <button onclick="startAuto(10)">10x</button>
+        <button onclick="startAuto(25)">25x</button>
+        <button onclick="startAuto(50)">50x</button>
+        <button onclick="startAuto(100)">100x</button>
+        <button onclick="startAuto(Infinity)">∞</button>
+      </div>
+      <div class="row">
+        <input type="number" id="customAutoInput" min="1" placeholder="Jumlah putaran bebas..." />
+        <button class="btn-gold" onclick="startCustomAuto()">Mulai</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const KEY = "mahjong_ways_5x4_gacor_v9";
+    const BET_PRESETS = [10, 20, 50, 100, 250, 500, 1000, 2500, 5000, 10000, 25000, 50000, 100000, 250000, 500000, 1000000];
+    const NORMAL_MULTS = [1, 2, 3, 5];
+    const FREE_MULTS = [2, 4, 6, 10];
+    const STRIP_LEN = 12;
+    const TILE_GAP = 4;
+    const SPEED_ORDER = ["normal", "medium", "fast"];
+
+    const SPEED_CFG = {
+      normal: { label: "NORMAL", spinMs: 980,  staggerMs: 230, suspenseExtraMs: 1180, speedPx: 980,  dropMs: 320, breakMs: 330, pauseAutoMs: 560 },
+      medium: { label: "SEDANG", spinMs: 580,  staggerMs: 150, suspenseExtraMs: 880,  speedPx: 1620, dropMs: 230, breakMs: 250, pauseAutoMs: 380 },
+      fast:   { label: "CEPAT",  spinMs: 260,  staggerMs: 75,  suspenseExtraMs: 500,  speedPx: 2600, dropMs: 140, breakMs: 170, pauseAutoMs: 200 }
+    };
+
+    // Bobot gacor seimbang: sesekali pecah & masuk Free Game, tetap terasa acak
+    const SYMBOLS = [
+      { id: "wild",        t: "WILD",    isWild: true,    wNormal: 4.8,  wFree: 7.4,  files: ["assets/sym_wild.png", "assets/sym_wild.jpg"] },
+      { id: "scatter",     t: "SCATTER", isScatter: true, wNormal: 3.35, wFree: 2.35, files: ["assets/sym_scatter.png", "assets/sym_scatter.jpg"] },
+      { id: "red",         t: "中",       isRed: true,     wNormal: 6.4,  wFree: 9.8,  files: ["assets/sym_red.jpg", "assets/sym_red.png"] },
+      { id: "green",       t: "HIGH",    wNormal: 8.8,  wFree: 11.2, files: ["assets/sym_green.jpg", "assets/sym_green.png"] },
+      { id: "bam_9",       t: "HIGH",    wNormal: 9.2,  wFree: 11.4, files: ["assets/sym_bam_9.jpg", "assets/sym_bam_9.png"] },
+      { id: "bam_8",       t: "HIGH",    wNormal: 9.5,  wFree: 11.4, files: ["assets/sym_bam_8.jpg", "assets/sym_bam_8.png"] },
+      { id: "man_9",       t: "HIGH",    wNormal: 9.5,  wFree: 11.4, files: ["assets/sym_man_9.jpg", "assets/sym_man_9.png"] },
+      { id: "bam_7",       t: "MID",     wNormal: 10.2, wFree: 11.0, files: ["assets/sym_bam_7.jpg", "assets/sym_bam_7.png"] },
+      { id: "bam_6",       t: "MID",     wNormal: 10.4, wFree: 11.0, files: ["assets/sym_bam_6.jpg", "assets/sym_bam_6.png"] },
+      { id: "bam_5",       t: "MID",     wNormal: 10.4, wFree: 11.0, files: ["assets/sym_bam_5.jpg", "assets/sym_bam_5.png"] },
+      { id: "bam_4",       t: "MID",     wNormal: 10.6, wFree: 10.8, files: ["assets/sym_bam_4.jpg", "assets/sym_bam_4.png"] },
+      { id: "bam_3",       t: "MID",     wNormal: 10.6, wFree: 10.8, files: ["assets/sym_bam_3.jpg", "assets/sym_bam_3.png"] },
+      { id: "bam_2",       t: "MID",     wNormal: 10.8, wFree: 10.8, files: ["assets/sym_bam_2.jpg", "assets/sym_bam_2.png"] },
+      { id: "bam_1",       t: "MID",     wNormal: 10.8, wFree: 10.8, files: ["assets/sym_bam_1.jpg", "assets/sym_bam_1.png"] },
+      { id: "man_8",       t: "MID",     wNormal: 10.2, wFree: 10.6, files: ["assets/sym_man_8.jpg", "assets/sym_man_8.png"] },
+      { id: "man_7",       t: "MID",     wNormal: 10.4, wFree: 10.6, files: ["assets/sym_man_7.jpg", "assets/sym_man_7.png"] },
+      { id: "man_6",       t: "MID",     wNormal: 10.4, wFree: 10.6, files: ["assets/sym_man_6.jpg", "assets/sym_man_6.png"] },
+      { id: "man_5",       t: "MID",     wNormal: 10.6, wFree: 10.6, files: ["assets/sym_man_5.jpg", "assets/sym_man_5.png"] },
+      { id: "man_3",       t: "LOW",     wNormal: 11.2, wFree: 10.0, files: ["assets/sym_man_3.jpg", "assets/sym_man_3.png"] },
+      { id: "man_2",       t: "LOW",     wNormal: 11.2, wFree: 10.0, files: ["assets/sym_man_2.jpg", "assets/sym_man_2.png"] },
+      { id: "man_1",       t: "LOW",     wNormal: 11.4, wFree: 10.0, files: ["assets/sym_man_1.jpg", "assets/sym_man_1.png"] },
+      { id: "wind_east",   t: "LOW",     wNormal: 11.0, wFree: 9.6,  files: ["assets/sym_wind_east.jpg", "assets/sym_wind_east.png"] },
+      { id: "wind_south",  t: "LOW",     wNormal: 11.0, wFree: 9.6,  files: ["assets/sym_wind_south.jpg", "assets/sym_wind_south.png"] },
+      { id: "wind_west",   t: "LOW",     wNormal: 11.0, wFree: 9.6,  files: ["assets/sym_wind_west.jpg", "assets/sym_wind_west.png"] },
+      { id: "wind_north",  t: "LOW",     wNormal: 11.0, wFree: 9.6,  files: ["assets/sym_wind_north.jpg", "assets/sym_wind_north.png"] },
+      { id: "white_frame", t: "LOW",     wNormal: 11.4, wFree: 9.6,  files: ["assets/sym_white_frame.jpg", "assets/sym_white_frame.png"] }
+    ];
+
+    const defaults = () => ({
+      name: "Pemain 1", balance: 10000, bet: 100, totalBet: 0, totalWin: 0,
+      totalSpin: 0, lastWin: 0, freeSpins: 0, sfx: true, speed: "normal", history: []
+    });
+
+    let state = load();
+    let grid = [
+      [2, 7, 14, 21],
+      [3, 8, 15, 22],
+      [4, 9, 16, 23],
+      [5, 10, 17, 24],
+      [6, 11, 18, 25]
+    ];
+    let spinning = false, inFreeSpinRound = false, autoLeft = 0, autoInfinite = false, cascadeStep = 0;
+    let drySpinStreak = 0;
+
+    const strips = Array.from({ length: 5 }, (_, c) => ({
+      el: null,
+      colEl: null,
+      tileEls: [],
+      cellH: 60,
+      buffer: Array.from({ length: STRIP_LEN }, (_, i) => (i < 4 ? grid[c][i] : 2 + ((i + c) % 20))),
+      offsetPx: 0
+    }));
+
+    function load() {
+      try {
+        const raw = JSON.parse(localStorage.getItem(KEY) || "{}");
+        const merged = { ...defaults(), ...raw };
+        if (!SPEED_CFG[merged.speed]) merged.speed = "normal";
+        return merged;
+      } catch { return defaults(); }
+    }
+    function save() { localStorage.setItem(KEY, JSON.stringify(state)); }
+    const fmt = (n) => Number(n || 0).toLocaleString("en-US");
+    const nowTime = () => new Date().toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+    const wait = (ms) => new Promise(r => setTimeout(r, ms));
+    const mod = (n, m) => ((n % m) + m) % m;
+
+    function switchView(v) {
+      if (spinning) return;
+      if (v !== "game") stopAuto();
+      document.querySelectorAll(".view").forEach(el => el.classList.toggle("active", el.id === `view-${v}`));
+      document.querySelectorAll(".nav-btn").forEach(el => el.classList.toggle("active", el.dataset.view === v));
+      document.getElementById("hubNav").style.display = v === "game" ? "none" : "flex";
+      renderAll();
+      if (v === "game") requestAnimationFrame(() => layoutStrips(new Set()));
+    }
+    function exitToHub() { if (!spinning) switchView("hub"); }
+
+    function beep(freq = 520, dur = 0.06, vol = 0.05) {
+      if (!state.sfx) return;
+      try {
+        const ctx = new (window.AudioContext || window.webkitAudioContext)();
+        const o = ctx.createOscillator(); const g = ctx.createGain();
+        o.type = "triangle"; o.frequency.value = freq; g.gain.value = vol;
+        o.connect(g); g.connect(ctx.destination); o.start(); o.stop(ctx.currentTime + dur);
+      } catch {}
+    }
+
+    function setTileImage(tile, symIdx) {
+      const s = SYMBOLS[symIdx] || SYMBOLS[2];
+      let img = tile.querySelector("img");
+      if (!img) {
+        img = document.createElement("img");
+        tile.appendChild(img);
+      }
+      let attempt = 0;
+      img.alt = s.t;
+      img.onerror = () => {
+        attempt += 1;
+        if (attempt < s.files.length) img.src = s.files[attempt];
+        else img.remove();
+      };
+      img.src = s.files[0];
+    }
+
+    function buildReels() {
+      const wrap = document.getElementById("reels");
+      wrap.innerHTML = "";
+      for (let c = 0; c < 5; c++) {
+        const col = document.createElement("div");
+        col.className = "reel-col";
+        col.id = `col-${c}`;
+
+        const strip = document.createElement("div");
+        strip.className = "reel-strip";
+
+        const tileEls = [];
+        for (let i = 0; i < STRIP_LEN; i++) {
+          const t = document.createElement("div");
+          t.className = "tile";
+          t.dataset.row = String(i);
+          strip.appendChild(t);
+          tileEls.push(t);
+        }
+
+        col.appendChild(strip);
+        wrap.appendChild(col);
+
+        strips[c].colEl = col;
+        strips[c].el = strip;
+        strips[c].tileEls = tileEls;
+      }
+      layoutStrips(new Set());
+    }
+
+    function layoutStrips(winSet = new Set()) {
+      for (let c = 0; c < 5; c++) {
+        const st = strips[c];
+        if (!st.colEl || !st.el) continue;
+        const h = st.colEl.clientHeight || 260;
+        const cellH = Math.max(44, (h - TILE_GAP * 3) / 4);
+        st.cellH = cellH;
+
+        for (let i = 0; i < STRIP_LEN; i++) {
+          const t = st.tileEls[i];
+          t.style.height = `${cellH}px`;
+          t.style.marginBottom = `${TILE_GAP}px`;
+          const symIdx = i < 4 ? grid[c][i] : st.buffer[i];
+          st.buffer[i] = symIdx;
+          const s = SYMBOLS[symIdx] || SYMBOLS[2];
+          t.className = "tile";
+          if (s.isScatter) t.classList.add("scatter");
+          if (i < 4 && winSet.has(`${c}-${i}`)) t.classList.add("win");
+          setTileImage(t, symIdx);
+        }
+        st.offsetPx = 0;
+        st.el.style.transform = "translate3d(0, 0, 0)";
+      }
+    }
+
+    function syncGridToStrips(winSet = new Set(), animClass = "", dropMs = 240) {
+      for (let c = 0; c < 5; c++) {
+        const st = strips[c];
+        st.offsetPx = 0;
+        st.el.style.transform = "translate3d(0, 0, 0)";
+        for (let r = 0; r < 4; r++) {
+          const symIdx = grid[c][r];
+          st.buffer[r] = symIdx;
+          const t = st.tileEls[r];
+          const s = SYMBOLS[symIdx] || SYMBOLS[2];
+          t.className = "tile";
+          if (s.isScatter) t.classList.add("scatter");
+          if (winSet.has(`${c}-${r}`)) t.classList.add("win");
+          t.style.setProperty("--drop-ms", `${dropMs}ms`);
+          if (animClass) t.classList.add(animClass);
+          setTileImage(t, symIdx);
+        }
+      }
+    }
+
+    function getActiveMults() { return inFreeSpinRound ? FREE_MULTS : NORMAL_MULTS; }
+
+    function renderMultBar() {
+      const mults = getActiveMults();
+      const slots = document.querySelectorAll("#multBar .mult-slot");
+      const activeIdx = Math.min(mults.length - 1, cascadeStep);
+      slots.forEach((el, i) => {
+        el.textContent = `x${mults[i]}`;
+        el.classList.toggle("active", i === activeIdx);
+      });
+      document.getElementById("frameStage").classList.toggle("free-mode", inFreeSpinRound || state.freeSpins > 0);
+    }
+
+    function setWinBanner(amount, bet, fsAwarded = 0) {
+      const el = document.getElementById("totalWinBanner");
+      el.className = "win-banner";
+      if (amount <= 0) {
+        el.textContent = "";
+        return;
+      }
+      const ratio = amount / Math.max(1, bet);
+      let tier = "";
+      if (ratio >= 40) { tier = "SUPER WIN! "; el.classList.add("tier-super"); }
+      else if (ratio >= 20) { tier = "MEGA WIN! "; el.classList.add("tier-mega"); }
+      else if (ratio >= 10) { tier = "BIG WIN! "; el.classList.add("tier-big"); }
+
+      const fsTxt = fsAwarded > 0 ? ` • +${fsAwarded} FREE SPIN` : (state.freeSpins > 0 ? ` • FS SISA ${state.freeSpins}` : "");
+      el.textContent = `${tier}MENANG ${fmt(amount)}${fsTxt}`;
+      el.classList.add("show");
+    }
+
+    async function showOverlay(title, sub, ms = 1150) {
+      const ov = document.getElementById("stageOverlay");
+      document.getElementById("overlayTitle").textContent = title;
+      document.getElementById("overlaySub").textContent = sub;
+      ov.classList.add("open");
+      await wait(ms);
+      ov.classList.remove("open");
+    }
+
+    function pickSym(col, isFree, scatterSoFar, forceScatter = false, pityBoost = false) {
+      if (forceScatter) return 1;
+      const rollSpike = Math.random();
+      const biasSpike = (!isFree && rollSpike < 0.11) || pityBoost;
+
+      let total = 0;
+      const weights = SYMBOLS.map((s) => {
+        let w = isFree ? s.wFree : s.wNormal;
+        if (s.isScatter) {
+          if (col === 4 && scatterSoFar < 2) w *= 0.45;
+          if (scatterSoFar >= 3 && !isFree) w *= 0.25;
+          if (drySpinStreak >= 18 && !isFree) w *= 1.45;
+        }
+        if (biasSpike && (s.isWild || s.isRed)) w *= 2.1;
+        total += w;
+        return w;
+      });
+
+      let r = Math.random() * total;
+      for (let i = 0; i < SYMBOLS.length; i++) {
+        r -= weights[i];
+        if (r <= 0) return i;
+      }
+      return 2;
+    }
+
+    function generateGrid(isFree) {
+      const next = Array.from({ length: 5 }, () => [0, 0, 0, 0]);
+      let scatterCount = 0;
+      const suspenseCols = [false, false, false, false, false];
+      const pityBoost = !isFree && drySpinStreak >= 7;
+      const anchorSym = pityBoost ? (Math.random() < 0.35 ? 2 : 3 + Math.floor(Math.random() * 5)) : -1;
+
+      for (let c = 0; c < 5; c++) {
+        if (c === 4 && scatterCount === 2) suspenseCols[c] = true;
+        let colScatter = 0;
+        for (let r = 0; r < 4; r++) {
+          const force = (c === 4 && scatterCount === 2 && r === 0 && Math.random() < 0.42);
+          let idx = pickSym(c, isFree, scatterCount, force, pityBoost);
+          if (anchorSym >= 0 && c < 3 && r === 0 && Math.random() < 0.72) idx = anchorSym;
+          if (SYMBOLS[idx].isScatter && colScatter >= 1) idx = 2 + Math.floor(Math.random() * 14);
+          if (SYMBOLS[idx].isScatter) colScatter++;
+          next[c][r] = idx;
+        }
+        scatterCount += colScatter;
+      }
+      return { next, scatterCount, suspenseCols };
+    }
+
+    function evalCascade(bet, mult) {
+      let baseWin = 0;
+      const winCoords = new Set();
+      const symIds = SYMBOLS.map((s, i) => ({ i, s })).filter(x => !x.s.isWild && !x.s.isScatter);
+
+      for (const { i: targetIdx, s: sym } of symIds) {
+        const colMatches = [];
+        for (let c = 0; c < 5; c++) {
+          const matchedRows = [];
+          for (let r = 0; r < 4; r++) {
+            const cur = grid[c][r];
+            if (cur === targetIdx || SYMBOLS[cur].isWild) matchedRows.push(r);
+          }
+          if (matchedRows.length === 0) break;
+          colMatches.push(matchedRows);
+        }
+
+        const streak = colMatches.length;
+        if (streak >= 3) {
+          let totalTiles = 0;
+          for (let c = 0; c < streak; c++) totalTiles += colMatches[c].length;
+
+          const rate = sym.isRed
+            ? (streak === 3 ? 1.0 : streak === 4 ? 1.5 : 2.0)
+            : (streak === 3 ? 0.3 : streak === 4 ? 0.5 : 1.0);
+
+          baseWin += bet * rate * totalTiles;
+          for (let c = 0; c < streak; c++) {
+            for (const r of colMatches[c]) winCoords.add(`${c}-${r}`);
+          }
+        }
+      }
+
+      const totalWin = Math.round(baseWin * mult);
+      return { totalWin, winCoords };
+    }
+
+    function countScatters() {
+      let n = 0;
+      const coords = [];
+      for (let c = 0; c < 5; c++) {
+        for (let r = 0; r < 4; r++) {
+          if (SYMBOLS[grid[c][r]].isScatter) { n++; coords.push(`${c}-${r}`); }
+        }
+      }
+      return { n, coords };
+    }
+
+    function easeOutBack(t) {
+      const c1 = 1.35;
+      const c3 = c1 + 1;
+      return 1 + c3 * Math.pow(t - 1, 3) + c1 * Math.pow(t - 1, 2);
+    }
+
+    function animateReelsRAF(targetGrid, suspenseCols, isFree) {
+      const cfg = SPEED_CFG[state.speed] || SPEED_CFG.normal;
+      const now0 = performance.now();
+
+      const reelStates = strips.map((st, c) => {
+        const startDelay = c * cfg.staggerMs;
+        const duration = cfg.spinMs + c * (cfg.staggerMs * 0.65) + (suspenseCols[c] ? cfg.suspenseExtraMs : 0);
+        for (let i = 4; i < STRIP_LEN; i++) st.buffer[i] = pickSym(c, isFree, 0, false);
+
+        if (suspenseCols[c]) st.colEl.classList.add("suspense");
+        else st.colEl.classList.remove("suspense");
+
+        return {
+          c, st, startDelay, duration,
+          phase: "wait",
+          settleStart: 0,
+          settleFromPx: 0,
+          didStopBeep: false
+        };
+      });
+
+      return new Promise((resolve) => {
+        let lastT = now0;
+
+        function frame(now) {
+          const dt = Math.min(0.05, (now - lastT) / 1000);
+          lastT = now;
+          const elapsed = now - now0;
+          let allDone = true;
+
+          for (const rs of reelStates) {
+            const { st } = rs;
+            const stepPx = st.cellH + TILE_GAP;
+
+            if (rs.phase === "wait") {
+              allDone = false;
+              if (elapsed >= rs.startDelay) rs.phase = "spin";
+              continue;
+            }
+
+            if (rs.phase === "spin") {
+              allDone = false;
+              const spinElapsed = elapsed - rs.startDelay;
+              const speedFactor = suspenseCols[rs.c] ? 1.15 : 1.0;
+              st.offsetPx += cfg.speedPx * speedFactor * dt;
+
+              while (st.offsetPx >= stepPx) {
+                st.offsetPx -= stepPx;
+                st.buffer.pop();
+                const nearEnd = spinElapsed > rs.duration - 240;
+                const nextSym = nearEnd ? targetGrid[rs.c][mod(3 - Math.floor(spinElapsed / 100), 4)] : pickSym(rs.c, isFree, 0, false);
+                st.buffer.unshift(nextSym);
+                for (let i = 0; i < STRIP_LEN; i++) {
+                  const sIdx = st.buffer[i];
+                  const t = st.tileEls[i];
+                  const sym = SYMBOLS[sIdx] || SYMBOLS[2];
+                  t.className = "tile";
+                  if (sym.isScatter) t.classList.add("scatter");
+                  setTileImage(t, sIdx);
+                }
+              }
+
+              st.el.style.transform = `translate3d(0, ${Math.round(st.offsetPx - stepPx * 3)}px, 0)`;
+
+              if (spinElapsed >= rs.duration) {
+                for (let r = 0; r < 4; r++) {
+                  st.buffer[r] = targetGrid[rs.c][r];
+                  const sym = SYMBOLS[st.buffer[r]] || SYMBOLS[2];
+                  const t = st.tileEls[r];
+                  t.className = "tile";
+                  if (sym.isScatter) t.classList.add("scatter");
+                  setTileImage(t, st.buffer[r]);
+                }
+                rs.phase = "settle";
+                rs.settleStart = now;
+                rs.settleFromPx = -stepPx * 0.55;
+              }
+              continue;
+            }
+
+            if (rs.phase === "settle") {
+              const p = Math.min(1, (now - rs.settleStart) / 195);
+              const eased = easeOutBack(p);
+              const y = rs.settleFromPx * (1 - eased);
+              st.el.style.transform = `translate3d(0, ${Math.round(y)}px, 0)`;
+
+              if (p < 1) {
+                allDone = false;
+              } else {
+                rs.phase = "done";
+                st.offsetPx = 0;
+                st.el.style.transform = "translate3d(0, 0, 0)";
+                st.colEl.classList.remove("suspense");
+                if (!rs.didStopBeep) {
+                  rs.didStopBeep = true;
+                  beep(suspenseCols[rs.c] ? 880 : 520 + rs.c * 35, 0.05, 0.045);
+                }
+              }
+            }
+          }
+
+          if (!allDone) requestAnimationFrame(frame);
+          else {
+            grid = targetGrid.map(col => [...col]);
+            resolve();
+          }
+        }
+
+        requestAnimationFrame(frame);
+      });
+    }
+
+    async function tumbleFill(winCoords, isFree) {
+      const cfg = SPEED_CFG[state.speed] || SPEED_CFG.normal;
+      for (const key of winCoords) {
+        const [c, r] = key.split("-").map(Number);
+        const t = strips[c]?.tileEls[r];
+        if (t) t.classList.add("breaking");
+      }
+      beep(740, 0.12, 0.06);
+      await wait(cfg.breakMs);
+
+      for (let c = 0; c < 5; c++) {
+        const survivors = [];
+        for (let r = 3; r >= 0; r--) {
+          if (!winCoords.has(`${c}-${r}`)) survivors.unshift(grid[c][r]);
+        }
+        const needed = 4 - survivors.length;
+        const fresh = Array.from({ length: needed }, () => pickSym(c, isFree, 0, false));
+        grid[c] = [...fresh, ...survivors];
+
+        for (let r = 0; r < 4; r++) {
+          const symIdx = grid[c][r];
+          strips[c].buffer[r] = symIdx;
+          const t = strips[c].tileEls[r];
+          const s = SYMBOLS[symIdx] || SYMBOLS[2];
+          t.className = "tile";
+          if (s.isScatter) t.classList.add("scatter");
+          if (r < needed) {
+            t.style.setProperty("--drop-ms", `${cfg.dropMs}ms`);
+            t.classList.add("dropping");
+          }
+          setTileImage(t, symIdx);
+        }
+      }
+      await wait(cfg.dropMs + 80);
+    }
+
+    function lockControls(locked) {
+      document.getElementById("spinBtn").disabled = locked;
+      document.getElementById("exitBtn").disabled = locked;
+      document.getElementById("betMinusBtn").disabled = locked || inFreeSpinRound;
+      document.getElementById("betPlusBtn").disabled = locked || inFreeSpinRound;
+      document.getElementById("betModalBtn").disabled = locked || inFreeSpinRound;
+      document.getElementById("autoBtn").disabled = locked || inFreeSpinRound;
+      document.getElementById("speedCycleBtn").disabled = locked;
+      document.getElementById("speedSelect").disabled = locked;
+    }
+
+    async function spinOnce() {
+      if (spinning) return;
+      const bet = Math.min(1000000, Math.max(10, Number(state.bet) || 10));
+      const wasFree = state.freeSpins > 0;
+
+      if (!wasFree && state.balance < bet) {
+        stopAuto();
+        switchView("topup");
+        document.getElementById("topupMsg").textContent = "Saldo tidak cukup, silakan Top Up dulu.";
+        return;
+      }
+
+      spinning = true;
+      inFreeSpinRound = wasFree;
+      cascadeStep = 0;
+      setWinBanner(0, bet);
+      renderMultBar();
+      lockControls(true);
+
+      if (wasFree) state.freeSpins -= 1;
+      else { state.balance -= bet; state.totalBet += bet; }
+      state.totalSpin += 1;
+      renderAll();
+
+      const { next, suspenseCols } = generateGrid(wasFree);
+      await animateReelsRAF(next, suspenseCols, wasFree);
+
+      let roundTotalWin = 0;
+      let fsAwarded = 0;
+
+      while (true) {
+        const mults = getActiveMults();
+        const mult = mults[Math.min(mults.length - 1, cascadeStep)];
+        const { totalWin, winCoords } = evalCascade(bet, mult);
+
+        if (winCoords.size === 0) break;
+
+        roundTotalWin += totalWin;
+        state.balance += totalWin;
+        state.totalWin += totalWin;
+        state.lastWin = roundTotalWin;
+
+        syncGridToStrips(winCoords);
+        setWinBanner(roundTotalWin, bet, fsAwarded);
+        renderAll();
+        beep(820 + cascadeStep * 70, 0.14, 0.065);
+
+        cascadeStep += 1;
+        renderMultBar();
+        await tumbleFill(winCoords, wasFree);
+      }
+
+      const sc = countScatters();
+      if (sc.n >= 3) {
+        fsAwarded = sc.n >= 5 ? 15 : sc.n === 4 ? 12 : 10;
+        state.freeSpins += fsAwarded;
+        drySpinStreak = 0;
+        syncGridToStrips(new Set(sc.coords));
+        setWinBanner(roundTotalWin, bet, fsAwarded);
+        renderAll();
+        beep(980, 0.25, 0.08);
+        await showOverlay("FREE GAME!", `${fsAwarded} Putaran Gratis Aktif`, 1350);
+      } else if (roundTotalWin === 0) {
+        drySpinStreak += 1;
+      } else {
+        drySpinStreak = Math.max(0, drySpinStreak - 2);
+      }
+
+      state.history.unshift({
+        time: nowTime(),
+        type: wasFree ? `FREE x${FREE_MULTS[Math.min(FREE_MULTS.length - 1, Math.max(0, cascadeStep - 1))]}` : `SPIN x${NORMAL_MULTS[Math.min(NORMAL_MULTS.length - 1, Math.max(0, cascadeStep - 1))]}`,
+        bet: wasFree ? 0 : bet,
+        win: roundTotalWin,
+        bal: state.balance
+      });
+      if (state.history.length > 50) state.history.pop();
+      save();
+
+      if (roundTotalWin > 0) {
+        const ratio = roundTotalWin / bet;
+        if (ratio >= 40) await showOverlay("SUPER WIN!", `${fmt(roundTotalWin)}`, 1450);
+        else if (ratio >= 20) await showOverlay("MEGA WIN!", `${fmt(roundTotalWin)}`, 1250);
+        else if (ratio >= 10) await showOverlay("BIG WIN!", `${fmt(roundTotalWin)}`, 1100);
+        setWinBanner(roundTotalWin, bet, fsAwarded);
+      } else {
+        state.lastWin = 0;
+        setWinBanner(0, bet);
+      }
+
+      cascadeStep = 0;
+      inFreeSpinRound = false;
+      renderMultBar();
+      renderAll();
+
+      spinning = false;
+      lockControls(false);
+
+      const continueFree = state.freeSpins > 0;
+      const continueAuto = !continueFree && (autoInfinite || autoLeft > 0);
+      const cfg = SPEED_CFG[state.speed] || SPEED_CFG.normal;
+
+      if (continueFree || continueAuto) {
+        if (continueAuto && !autoInfinite) autoLeft -= 1;
+        if (continueFree || autoInfinite || autoLeft >= 0) {
+          if (continueAuto && !autoInfinite && autoLeft < 0) {
+            stopAuto();
+            return;
+          }
+          await wait(cfg.pauseAutoMs);
+          if (!spinning) spinOnce();
+        }
+      } else {
+        stopAuto();
+      }
+    }
+
+    function cycleSpeed() {
+      if (spinning) return;
+      const idx = SPEED_ORDER.indexOf(state.speed);
+      state.speed = SPEED_ORDER[(idx + 1) % SPEED_ORDER.length];
+      save();
+      renderAll();
+    }
+    function saveSpeedSelect() {
+      const val = document.getElementById("speedSelect").value;
+      state.speed = SPEED_CFG[val] ? val : "normal";
+      save();
+      renderAll();
+    }
+
+    function stepBet(dir) {
+      if (spinning || inFreeSpinRound) return;
+      let idx = BET_PRESETS.findIndex(v => v >= state.bet);
+      if (idx === -1) idx = BET_PRESETS.length - 1;
+      state.bet = BET_PRESETS[Math.max(0, Math.min(BET_PRESETS.length - 1, idx + dir))];
+      save(); renderAll();
+    }
+    function openBetModal() { if (spinning || inFreeSpinRound) return; document.getElementById("customBetInput").value = state.bet; document.getElementById("betModal").classList.add("open"); }
+    function setBetExact(v) { state.bet = v; save(); renderAll(); closeModal("betModal"); }
+    function applyCustomBet() {
+      const v = Math.floor(Number(document.getElementById("customBetInput").value));
+      if (!v || v < 10) return;
+      state.bet = Math.min(1000000, v); save(); renderAll(); closeModal("betModal");
+    }
+    function openAutoModal() { if (spinning || inFreeSpinRound) return; document.getElementById("autoModal").classList.add("open"); }
+    function startAuto(count) {
+      closeModal("autoModal");
+      if (count === Infinity) { autoInfinite = true; autoLeft = 0; }
+      else { autoInfinite = false; autoLeft = count; }
+      document.getElementById("stopAutoBtn").disabled = false;
+      if (!spinning) spinOnce();
+    }
+    function startCustomAuto() {
+      const n = Math.floor(Number(document.getElementById("customAutoInput").value));
+      if (!n || n < 1) return;
+      startAuto(n);
+    }
+    function stopAuto() {
+      if (inFreeSpinRound) return;
+      autoInfinite = false; autoLeft = 0;
+      document.getElementById("stopAutoBtn").disabled = true;
+    }
+    function closeModal(id) { document.getElementById(id).classList.remove("open"); }
+    function closeModalBg(e, id) { if (e.target.id === id) closeModal(id); }
+
+    function setVal(id, v) { document.getElementById(id).value = v; }
+    function doTopup() {
+      const v = Math.floor(Number(document.getElementById("topupInput").value));
+      if (!v || v <= 0) return;
+      state.balance += v;
+      state.history.unshift({ time: nowTime(), type: "TOP UP", bet: 0, win: v, bal: state.balance });
+      document.getElementById("topupInput").value = "";
+      document.getElementById("topupMsg").textContent = `Berhasil tambah +${fmt(v)}`;
+      save(); renderAll();
+    }
+    function doWithdraw() {
+      const v = Math.floor(Number(document.getElementById("wdInput").value));
+      if (!v || v <= 0 || v > state.balance) { document.getElementById("wdMsg").textContent = "Nominal tidak valid / melebihi saldo."; return; }
+      state.balance -= v;
+      state.history.unshift({ time: nowTime(), type: "TOLAK", bet: v, win: 0, bal: state.balance });
+      document.getElementById("wdInput").value = "";
+      document.getElementById("wdMsg").textContent = `Saldo dikurangi -${fmt(v)}`;
+      save(); renderAll();
+    }
+    function saveProfile() {
+      const n = document.getElementById("profileInput").value.trim();
+      if (!n) return;
+      state.name = n; document.getElementById("profileMsg").textContent = "Profil disimpan.";
+      save(); renderAll();
+    }
+    function savePrefs() {
+      state.sfx = document.getElementById("sfxCheck").checked;
+      save();
+    }
+    function clearHistory() { state.history = []; save(); renderAll(); }
+    function resetAll() { if (spinning) return; stopAuto(); state.freeSpins = 0; drySpinStreak = 0; cascadeStep = 0; renderMultBar(); state = defaults(); save(); renderAll(); }
+
+    function renderAll() {
+      const spd = SPEED_CFG[state.speed] || SPEED_CFG.normal;
+      document.getElementById("topProfile").textContent = `Profil: ${state.name}`;
+      document.getElementById("topBalance").textContent = `Saldo: ${fmt(state.balance)}`;
+      document.getElementById("profileInput").value = state.name;
+      document.getElementById("sfxCheck").checked = state.sfx;
+      document.getElementById("speedSelect").value = state.speed;
+      document.getElementById("speedCycleBtn").textContent = `SPD: ${spd.label}`;
+      document.getElementById("hubBet").textContent = fmt(state.totalBet);
+      document.getElementById("hubWin").textContent = fmt(state.totalWin);
+      document.getElementById("hubSpin").textContent = fmt(state.totalSpin);
+      document.getElementById("gBal").textContent = fmt(state.balance);
+      document.getElementById("gBet").textContent = fmt(state.bet);
+      document.getElementById("gWin").textContent = fmt(state.lastWin);
+      const net = state.totalWin - state.totalBet;
+      document.getElementById("histBet").textContent = fmt(state.totalBet);
+      document.getElementById("histWin").textContent = fmt(state.totalWin);
+      const netEl = document.getElementById("histNet");
+      netEl.textContent = (net >= 0 ? "+" : "") + fmt(net);
+      netEl.className = net >= 0 ? "pos" : "neg";
+      document.getElementById("historyBody").innerHTML = state.history.slice(0, 50).map((r, i) => `
+        <tr><td>${i + 1}</td><td>${r.time}</td><td>${r.type}</td><td>${fmt(r.bet)}</td><td class="${r.win >= r.bet ? "pos" : "neg"}">${fmt(r.win)}</td><td>${fmt(r.bal)}</td></tr>
+      `).join("");
+    }
+
+    window.addEventListener("resize", () => {
+      if (!spinning) layoutStrips(new Set());
+    });
+
+    buildReels();
+    renderMultBar();
+    renderAll();
+  </script>
+</body>
+</html>
